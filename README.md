@@ -1,0 +1,1 @@
+# guap_kurs_training

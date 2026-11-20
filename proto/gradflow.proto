@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package training.v1;
+
+option go_package = "github.com/kirzhq/guap_kurs_training/pb";
+option java_package = "ru.guap.training.grpc";
+option java_multiple_files = true;
+
+message Tensor {
+    string name = 1;
+    repeated int32 shape = 2;
+    repeated float data = 3;
+}
+
+enum Activation {
+    ACTIVATION_UNSPECIFIED = 0;
+    ACTIVATION_RELU = 1;
+    ACTIVATION_SIGMOID = 2;
+    ACTIVATION_TANH = 3;
+}
+
+message NetworkConfig {
+    repeated int32 layer_sizes = 1;
+    Activation activation = 2;
+}
+
+service Coordinator {
+    rpc RegisterNode (RegisterNodeRequest) returns (RegisterNodeResponse);
+}
+
+message RegisterNodeRequest {
+    string address = 1;
+}
+
+message RegisterNodeResponse {
+    string node_id = 1;
+}
+
+service Worker {
+    rpc ComputeGradients (ComputeGradientsRequest) returns (ComputeGradientsResponse);
+    rpc Evaluate (EvaluateRequest) returns (EvaluateResponse);
+    rpc Recognize (RecognizeRequest) returns (RecognizeResponse);
+    rpc Ping (PingRequest) returns (PingResponse);
+}
+
+message ComputeGradientsRequest {
+    string experiment_id = 1;
+    int32 step = 2;
+    NetworkConfig network_config = 3;
+    repeated Tensor weights = 4;
+    repeated int32 sample_indx = 5;
+}
+
+message ComputeGradientsResponse {
+    repeated Tensor gradients = 1;
+    float loss = 2;
+    int32 sample_count = 3;
+}
+
+message EvaluateRequest {
+    NetworkConfig network_config = 1;
+    repeated Tensor weights = 2;
+}
+
+message EvaluateResponse {
+    float loss = 1;
+    float accuracy = 2;
+    int32 sample_count = 3;
+}
+
+message RecognizeRequest {
+    NetworkConfig network_config = 1;
+    repeated Tensor weights = 2;
+    repeated float pixels = 3;
+}
+
+message RecognizeResponse {
+    repeated float probabilities = 1;
+}
+
+message PingRequest {}
+
+message PingResponse {}

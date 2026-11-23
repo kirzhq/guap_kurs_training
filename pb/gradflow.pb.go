@@ -365,10 +365,11 @@ func (x *ComputeGradientsRequest) GetSampleIndices() []int32 {
 // Координатор объединяет ответы воркеров через взвешенное среднее по sample_count,
 // чтобы каждый обучающий пример влиял на обновление весов одинаково
 type ComputeGradientsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Gradients     []*Tensor              `protobuf:"bytes,1,rep,name=gradients,proto3" json:"gradients,omitempty"`
-	Loss          float32                `protobuf:"fixed32,2,opt,name=loss,proto3" json:"loss,omitempty"`
-	SampleCount   int32                  `protobuf:"varint,3,opt,name=sample_count,json=sampleCount,proto3" json:"sample_count,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Gradients []*Tensor              `protobuf:"bytes,1,rep,name=gradients,proto3" json:"gradients,omitempty"`
+	// Средняя категориальная кросс-энтропия softmax по примерам этой части батча.
+	Loss          float32 `protobuf:"fixed32,2,opt,name=loss,proto3" json:"loss,omitempty"`
+	SampleCount   int32   `protobuf:"varint,3,opt,name=sample_count,json=sampleCount,proto3" json:"sample_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -477,10 +478,11 @@ func (x *EvaluateRequest) GetWeights() []*Tensor {
 }
 
 type EvaluateResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Loss          float32                `protobuf:"fixed32,1,opt,name=loss,proto3" json:"loss,omitempty"`
-	Accuracy      float32                `protobuf:"fixed32,2,opt,name=accuracy,proto3" json:"accuracy,omitempty"`
-	SampleCount   int32                  `protobuf:"varint,3,opt,name=sample_count,json=sampleCount,proto3" json:"sample_count,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Средняя категориальная кросс-энтропия softmax по тестовой выборке.
+	Loss          float32 `protobuf:"fixed32,1,opt,name=loss,proto3" json:"loss,omitempty"`
+	Accuracy      float32 `protobuf:"fixed32,2,opt,name=accuracy,proto3" json:"accuracy,omitempty"`
+	SampleCount   int32   `protobuf:"varint,3,opt,name=sample_count,json=sampleCount,proto3" json:"sample_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

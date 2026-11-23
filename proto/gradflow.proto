@@ -78,6 +78,7 @@ message ComputeGradientsRequest {
 // чтобы каждый обучающий пример влиял на обновление весов одинаково
 message ComputeGradientsResponse {
     repeated Tensor gradients = 1;
+    // Средняя категориальная кросс-энтропия softmax по примерам этой части батча.
     float loss = 2;
     int32 sample_count = 3;
 }
@@ -88,6 +89,7 @@ message EvaluateRequest {
 }
 
 message EvaluateResponse {
+    // Средняя категориальная кросс-энтропия softmax по тестовой выборке.
     float loss = 1;
     float accuracy = 2;
     int32 sample_count = 3;

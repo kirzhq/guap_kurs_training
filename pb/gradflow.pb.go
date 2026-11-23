@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.2
-// source: proto/gradflow.proto
+// source: gradflow.proto
 
 package pb
 
@@ -57,11 +57,11 @@ func (x Activation) String() string {
 }
 
 func (Activation) Descriptor() protoreflect.EnumDescriptor {
-	return file_proto_gradflow_proto_enumTypes[0].Descriptor()
+	return file_gradflow_proto_enumTypes[0].Descriptor()
 }
 
 func (Activation) Type() protoreflect.EnumType {
-	return &file_proto_gradflow_proto_enumTypes[0]
+	return &file_gradflow_proto_enumTypes[0]
 }
 
 func (x Activation) Number() protoreflect.EnumNumber {
@@ -70,9 +70,16 @@ func (x Activation) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Activation.Descriptor instead.
 func (Activation) EnumDescriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{0}
+	return file_gradflow_proto_rawDescGZIP(), []int{0}
 }
 
+// Тензор весов или градиентов:
+// Соглашения:
+// Имена тензоров слоев нумеруются с 1: "W1","b1","W2","b2"
+// Матрица весов W имеет форму [out, in] и хранится построчно по формуле (row-major):
+// элемент (i,j) лежит по индексу i * in + j
+// Вектор смещения b передается отдельным тензором с формой [out]
+// Градиенты имеют те же имена и формы, что и соответствующие веса и смещения
 type Tensor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -84,7 +91,7 @@ type Tensor struct {
 
 func (x *Tensor) Reset() {
 	*x = Tensor{}
-	mi := &file_proto_gradflow_proto_msgTypes[0]
+	mi := &file_gradflow_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +103,7 @@ func (x *Tensor) String() string {
 func (*Tensor) ProtoMessage() {}
 
 func (x *Tensor) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[0]
+	mi := &file_gradflow_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +116,7 @@ func (x *Tensor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tensor.ProtoReflect.Descriptor instead.
 func (*Tensor) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{0}
+	return file_gradflow_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Tensor) GetName() string {
@@ -133,6 +140,9 @@ func (x *Tensor) GetData() []float32 {
 	return nil
 }
 
+// Конфигурация слоев полносвязной сети
+// layer_sizes включает входной слой [784], скрытые слои , выходной слой [10]
+// Выбранная функция Activation применяется только к скрытым слоям; на выходном слое используется softmax
 type NetworkConfig struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	LayerSizes    []int32                `protobuf:"varint,1,rep,packed,name=layer_sizes,json=layerSizes,proto3" json:"layer_sizes,omitempty"`
@@ -143,7 +153,7 @@ type NetworkConfig struct {
 
 func (x *NetworkConfig) Reset() {
 	*x = NetworkConfig{}
-	mi := &file_proto_gradflow_proto_msgTypes[1]
+	mi := &file_gradflow_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +165,7 @@ func (x *NetworkConfig) String() string {
 func (*NetworkConfig) ProtoMessage() {}
 
 func (x *NetworkConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[1]
+	mi := &file_gradflow_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +178,7 @@ func (x *NetworkConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkConfig.ProtoReflect.Descriptor instead.
 func (*NetworkConfig) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{1}
+	return file_gradflow_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *NetworkConfig) GetLayerSizes() []int32 {
@@ -194,7 +204,7 @@ type RegisterNodeRequest struct {
 
 func (x *RegisterNodeRequest) Reset() {
 	*x = RegisterNodeRequest{}
-	mi := &file_proto_gradflow_proto_msgTypes[2]
+	mi := &file_gradflow_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +216,7 @@ func (x *RegisterNodeRequest) String() string {
 func (*RegisterNodeRequest) ProtoMessage() {}
 
 func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[2]
+	mi := &file_gradflow_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +229,7 @@ func (x *RegisterNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeRequest.ProtoReflect.Descriptor instead.
 func (*RegisterNodeRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{2}
+	return file_gradflow_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RegisterNodeRequest) GetAddress() string {
@@ -238,7 +248,7 @@ type RegisterNodeResponse struct {
 
 func (x *RegisterNodeResponse) Reset() {
 	*x = RegisterNodeResponse{}
-	mi := &file_proto_gradflow_proto_msgTypes[3]
+	mi := &file_gradflow_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -250,7 +260,7 @@ func (x *RegisterNodeResponse) String() string {
 func (*RegisterNodeResponse) ProtoMessage() {}
 
 func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[3]
+	mi := &file_gradflow_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -263,7 +273,7 @@ func (x *RegisterNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterNodeResponse.ProtoReflect.Descriptor instead.
 func (*RegisterNodeResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{3}
+	return file_gradflow_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RegisterNodeResponse) GetNodeId() string {
@@ -279,14 +289,16 @@ type ComputeGradientsRequest struct {
 	Step          int32                  `protobuf:"varint,2,opt,name=step,proto3" json:"step,omitempty"`
 	NetworkConfig *NetworkConfig         `protobuf:"bytes,3,opt,name=network_config,json=networkConfig,proto3" json:"network_config,omitempty"`
 	Weights       []*Tensor              `protobuf:"bytes,4,rep,name=weights,proto3" json:"weights,omitempty"`
-	SampleIndx    []int32                `protobuf:"varint,5,rep,packed,name=sample_indx,json=sampleIndx,proto3" json:"sample_indx,omitempty"`
+	// Индексы примеров из обучающей выборки MNIST (train, 60 000 примеров)
+	// Нумерация начинается с 0, порядок примеров одинаков на всех воркерах
+	SampleIndices []int32 `protobuf:"varint,5,rep,packed,name=sample_indices,json=sampleIndices,proto3" json:"sample_indices,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ComputeGradientsRequest) Reset() {
 	*x = ComputeGradientsRequest{}
-	mi := &file_proto_gradflow_proto_msgTypes[4]
+	mi := &file_gradflow_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -298,7 +310,7 @@ func (x *ComputeGradientsRequest) String() string {
 func (*ComputeGradientsRequest) ProtoMessage() {}
 
 func (x *ComputeGradientsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[4]
+	mi := &file_gradflow_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -311,7 +323,7 @@ func (x *ComputeGradientsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComputeGradientsRequest.ProtoReflect.Descriptor instead.
 func (*ComputeGradientsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{4}
+	return file_gradflow_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ComputeGradientsRequest) GetExperimentId() string {
@@ -342,13 +354,16 @@ func (x *ComputeGradientsRequest) GetWeights() []*Tensor {
 	return nil
 }
 
-func (x *ComputeGradientsRequest) GetSampleIndx() []int32 {
+func (x *ComputeGradientsRequest) GetSampleIndices() []int32 {
 	if x != nil {
-		return x.SampleIndx
+		return x.SampleIndices
 	}
 	return nil
 }
 
+// Воркер возвращает средние градиенты и средний loss по своей части батча
+// Координатор объединяет ответы воркеров через взвешенное среднее по sample_count,
+// чтобы каждый обучающий пример влиял на обновление весов одинаково
 type ComputeGradientsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Gradients     []*Tensor              `protobuf:"bytes,1,rep,name=gradients,proto3" json:"gradients,omitempty"`
@@ -360,7 +375,7 @@ type ComputeGradientsResponse struct {
 
 func (x *ComputeGradientsResponse) Reset() {
 	*x = ComputeGradientsResponse{}
-	mi := &file_proto_gradflow_proto_msgTypes[5]
+	mi := &file_gradflow_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -372,7 +387,7 @@ func (x *ComputeGradientsResponse) String() string {
 func (*ComputeGradientsResponse) ProtoMessage() {}
 
 func (x *ComputeGradientsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[5]
+	mi := &file_gradflow_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -385,7 +400,7 @@ func (x *ComputeGradientsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ComputeGradientsResponse.ProtoReflect.Descriptor instead.
 func (*ComputeGradientsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{5}
+	return file_gradflow_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ComputeGradientsResponse) GetGradients() []*Tensor {
@@ -419,7 +434,7 @@ type EvaluateRequest struct {
 
 func (x *EvaluateRequest) Reset() {
 	*x = EvaluateRequest{}
-	mi := &file_proto_gradflow_proto_msgTypes[6]
+	mi := &file_gradflow_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -431,7 +446,7 @@ func (x *EvaluateRequest) String() string {
 func (*EvaluateRequest) ProtoMessage() {}
 
 func (x *EvaluateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[6]
+	mi := &file_gradflow_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -444,7 +459,7 @@ func (x *EvaluateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluateRequest.ProtoReflect.Descriptor instead.
 func (*EvaluateRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{6}
+	return file_gradflow_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *EvaluateRequest) GetNetworkConfig() *NetworkConfig {
@@ -472,7 +487,7 @@ type EvaluateResponse struct {
 
 func (x *EvaluateResponse) Reset() {
 	*x = EvaluateResponse{}
-	mi := &file_proto_gradflow_proto_msgTypes[7]
+	mi := &file_gradflow_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -484,7 +499,7 @@ func (x *EvaluateResponse) String() string {
 func (*EvaluateResponse) ProtoMessage() {}
 
 func (x *EvaluateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[7]
+	mi := &file_gradflow_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -497,7 +512,7 @@ func (x *EvaluateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluateResponse.ProtoReflect.Descriptor instead.
 func (*EvaluateResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{7}
+	return file_gradflow_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *EvaluateResponse) GetLoss() float32 {
@@ -525,14 +540,16 @@ type RecognizeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NetworkConfig *NetworkConfig         `protobuf:"bytes,1,opt,name=network_config,json=networkConfig,proto3" json:"network_config,omitempty"`
 	Weights       []*Tensor              `protobuf:"bytes,2,rep,name=weights,proto3" json:"weights,omitempty"`
-	Pixels        []float32              `protobuf:"fixed32,3,rep,packed,name=pixels,proto3" json:"pixels,omitempty"`
+	// 784 пикселя картинки 28x28, упакованные построчно (сверху вниз, слева направо).
+	// Значения яркости нормализованы в диапазон [0.0, 1.0] (делением на 255)
+	Pixels        []float32 `protobuf:"fixed32,3,rep,packed,name=pixels,proto3" json:"pixels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecognizeRequest) Reset() {
 	*x = RecognizeRequest{}
-	mi := &file_proto_gradflow_proto_msgTypes[8]
+	mi := &file_gradflow_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -544,7 +561,7 @@ func (x *RecognizeRequest) String() string {
 func (*RecognizeRequest) ProtoMessage() {}
 
 func (x *RecognizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[8]
+	mi := &file_gradflow_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -557,7 +574,7 @@ func (x *RecognizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecognizeRequest.ProtoReflect.Descriptor instead.
 func (*RecognizeRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{8}
+	return file_gradflow_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RecognizeRequest) GetNetworkConfig() *NetworkConfig {
@@ -582,15 +599,17 @@ func (x *RecognizeRequest) GetPixels() []float32 {
 }
 
 type RecognizeResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Probabilities []float32              `protobuf:"fixed32,1,rep,packed,name=probabilities,proto3" json:"probabilities,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Вероятности классов (после softmax) в порядке цифр от 0 до 9:
+	// probabilities[i] — вероятность того, что на изображении цифра i
+	Probabilities []float32 `protobuf:"fixed32,1,rep,packed,name=probabilities,proto3" json:"probabilities,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RecognizeResponse) Reset() {
 	*x = RecognizeResponse{}
-	mi := &file_proto_gradflow_proto_msgTypes[9]
+	mi := &file_gradflow_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +621,7 @@ func (x *RecognizeResponse) String() string {
 func (*RecognizeResponse) ProtoMessage() {}
 
 func (x *RecognizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[9]
+	mi := &file_gradflow_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +634,7 @@ func (x *RecognizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecognizeResponse.ProtoReflect.Descriptor instead.
 func (*RecognizeResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{9}
+	return file_gradflow_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RecognizeResponse) GetProbabilities() []float32 {
@@ -633,7 +652,7 @@ type PingRequest struct {
 
 func (x *PingRequest) Reset() {
 	*x = PingRequest{}
-	mi := &file_proto_gradflow_proto_msgTypes[10]
+	mi := &file_gradflow_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -645,7 +664,7 @@ func (x *PingRequest) String() string {
 func (*PingRequest) ProtoMessage() {}
 
 func (x *PingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[10]
+	mi := &file_gradflow_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -658,7 +677,7 @@ func (x *PingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingRequest.ProtoReflect.Descriptor instead.
 func (*PingRequest) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{10}
+	return file_gradflow_proto_rawDescGZIP(), []int{10}
 }
 
 type PingResponse struct {
@@ -669,7 +688,7 @@ type PingResponse struct {
 
 func (x *PingResponse) Reset() {
 	*x = PingResponse{}
-	mi := &file_proto_gradflow_proto_msgTypes[11]
+	mi := &file_gradflow_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +700,7 @@ func (x *PingResponse) String() string {
 func (*PingResponse) ProtoMessage() {}
 
 func (x *PingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_gradflow_proto_msgTypes[11]
+	mi := &file_gradflow_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,14 +713,14 @@ func (x *PingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingResponse.ProtoReflect.Descriptor instead.
 func (*PingResponse) Descriptor() ([]byte, []int) {
-	return file_proto_gradflow_proto_rawDescGZIP(), []int{11}
+	return file_gradflow_proto_rawDescGZIP(), []int{11}
 }
 
-var File_proto_gradflow_proto protoreflect.FileDescriptor
+var File_gradflow_proto protoreflect.FileDescriptor
 
-const file_proto_gradflow_proto_rawDesc = "" +
+const file_gradflow_proto_rawDesc = "" +
 	"\n" +
-	"\x14proto/gradflow.proto\x12\vtraining.v1\"F\n" +
+	"\x0egradflow.proto\x12\vtraining.v1\"F\n" +
 	"\x06Tensor\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05shape\x18\x02 \x03(\x05R\x05shape\x12\x12\n" +
@@ -715,14 +734,13 @@ const file_proto_gradflow_proto_rawDesc = "" +
 	"\x13RegisterNodeRequest\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\"/\n" +
 	"\x14RegisterNodeResponse\x12\x17\n" +
-	"\anode_id\x18\x01 \x01(\tR\x06nodeId\"\xe5\x01\n" +
+	"\anode_id\x18\x01 \x01(\tR\x06nodeId\"\xeb\x01\n" +
 	"\x17ComputeGradientsRequest\x12#\n" +
 	"\rexperiment_id\x18\x01 \x01(\tR\fexperimentId\x12\x12\n" +
 	"\x04step\x18\x02 \x01(\x05R\x04step\x12A\n" +
 	"\x0enetwork_config\x18\x03 \x01(\v2\x1a.training.v1.NetworkConfigR\rnetworkConfig\x12-\n" +
-	"\aweights\x18\x04 \x03(\v2\x13.training.v1.TensorR\aweights\x12\x1f\n" +
-	"\vsample_indx\x18\x05 \x03(\x05R\n" +
-	"sampleIndx\"\x84\x01\n" +
+	"\aweights\x18\x04 \x03(\v2\x13.training.v1.TensorR\aweights\x12%\n" +
+	"\x0esample_indices\x18\x05 \x03(\x05R\rsampleIndices\"\x84\x01\n" +
 	"\x18ComputeGradientsResponse\x121\n" +
 	"\tgradients\x18\x01 \x03(\v2\x13.training.v1.TensorR\tgradients\x12\x12\n" +
 	"\x04loss\x18\x02 \x01(\x02R\x04loss\x12!\n" +
@@ -758,20 +776,20 @@ const file_proto_gradflow_proto_rawDesc = "" +
 	"\x15ru.guap.training.grpcP\x01Z'github.com/kirzhq/guap_kurs_training/pbb\x06proto3"
 
 var (
-	file_proto_gradflow_proto_rawDescOnce sync.Once
-	file_proto_gradflow_proto_rawDescData []byte
+	file_gradflow_proto_rawDescOnce sync.Once
+	file_gradflow_proto_rawDescData []byte
 )
 
-func file_proto_gradflow_proto_rawDescGZIP() []byte {
-	file_proto_gradflow_proto_rawDescOnce.Do(func() {
-		file_proto_gradflow_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_gradflow_proto_rawDesc), len(file_proto_gradflow_proto_rawDesc)))
+func file_gradflow_proto_rawDescGZIP() []byte {
+	file_gradflow_proto_rawDescOnce.Do(func() {
+		file_gradflow_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_gradflow_proto_rawDesc), len(file_gradflow_proto_rawDesc)))
 	})
-	return file_proto_gradflow_proto_rawDescData
+	return file_gradflow_proto_rawDescData
 }
 
-var file_proto_gradflow_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_gradflow_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
-var file_proto_gradflow_proto_goTypes = []any{
+var file_gradflow_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_gradflow_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_gradflow_proto_goTypes = []any{
 	(Activation)(0),                  // 0: training.v1.Activation
 	(*Tensor)(nil),                   // 1: training.v1.Tensor
 	(*NetworkConfig)(nil),            // 2: training.v1.NetworkConfig
@@ -786,7 +804,7 @@ var file_proto_gradflow_proto_goTypes = []any{
 	(*PingRequest)(nil),              // 11: training.v1.PingRequest
 	(*PingResponse)(nil),             // 12: training.v1.PingResponse
 }
-var file_proto_gradflow_proto_depIdxs = []int32{
+var file_gradflow_proto_depIdxs = []int32{
 	0,  // 0: training.v1.NetworkConfig.activation:type_name -> training.v1.Activation
 	2,  // 1: training.v1.ComputeGradientsRequest.network_config:type_name -> training.v1.NetworkConfig
 	1,  // 2: training.v1.ComputeGradientsRequest.weights:type_name -> training.v1.Tensor
@@ -812,27 +830,27 @@ var file_proto_gradflow_proto_depIdxs = []int32{
 	0,  // [0:8] is the sub-list for field type_name
 }
 
-func init() { file_proto_gradflow_proto_init() }
-func file_proto_gradflow_proto_init() {
-	if File_proto_gradflow_proto != nil {
+func init() { file_gradflow_proto_init() }
+func file_gradflow_proto_init() {
+	if File_gradflow_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_gradflow_proto_rawDesc), len(file_proto_gradflow_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gradflow_proto_rawDesc), len(file_gradflow_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
-		GoTypes:           file_proto_gradflow_proto_goTypes,
-		DependencyIndexes: file_proto_gradflow_proto_depIdxs,
-		EnumInfos:         file_proto_gradflow_proto_enumTypes,
-		MessageInfos:      file_proto_gradflow_proto_msgTypes,
+		GoTypes:           file_gradflow_proto_goTypes,
+		DependencyIndexes: file_gradflow_proto_depIdxs,
+		EnumInfos:         file_gradflow_proto_enumTypes,
+		MessageInfos:      file_gradflow_proto_msgTypes,
 	}.Build()
-	File_proto_gradflow_proto = out.File
-	file_proto_gradflow_proto_goTypes = nil
-	file_proto_gradflow_proto_depIdxs = nil
+	File_gradflow_proto = out.File
+	file_gradflow_proto_goTypes = nil
+	file_gradflow_proto_depIdxs = nil
 }

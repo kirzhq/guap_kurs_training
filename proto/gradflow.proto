@@ -6,6 +6,13 @@ option go_package = "github.com/kirzhq/guap_kurs_training/pb";
 option java_package = "ru.guap.training.grpc";
 option java_multiple_files = true;
 
+// Тензор весов или градиентов:
+// Соглашения:
+// Имена тензоров слоев нумеруются с 1: "W1","b1","W2","b2"
+// Матрица весов W имеет форму [out, in] и хранится построчно по формуле (row-major):
+// элемент (i,j) лежит по индексу i * in + j 
+// Вектор смещения b передается отдельным тензором с формой [out]
+// Градиенты имеют те же имена и формы, что и соответствующие веса и смещения
 message Tensor {
     string name = 1;
     repeated int32 shape = 2;
@@ -19,6 +26,9 @@ enum Activation {
     ACTIVATION_TANH = 3;
 }
 
+// Конфигурация слоев полносвязной сети 
+//layer_sizes включает входной слой [784], скрытые слои , выходной слой [10]
+//Выбранная функция Activation применяется только к скрытым слоям; на выходном слое используется softmax
 message NetworkConfig {
     repeated int32 layer_sizes = 1;
     Activation activation = 2;
@@ -37,8 +47,17 @@ message RegisterNodeResponse {
 }
 
 service Worker {
+    // Вызывается координатором с тайм-аутом
+    // При ошибке или тайм-ауте воркера координатор пересылает те же sample_indices
+    // другому доступному воркеру; на каждую часть батча в рамках текущего step
+    // учитывается ровно один результат
     rpc ComputeGradients (ComputeGradientsRequest) returns (ComputeGradientsResponse);
+
+    // Оценка точности (accuracy) и loss модели выполняется на тестовой выборке MNIST
+    // (test split, 10 000 примеров)
     rpc Evaluate (EvaluateRequest) returns (EvaluateResponse);
+
+    // Распознавание одной рукописной цифры.
     rpc Recognize (RecognizeRequest) returns (RecognizeResponse);
     rpc Ping (PingRequest) returns (PingResponse);
 }
@@ -48,9 +67,15 @@ message ComputeGradientsRequest {
     int32 step = 2;
     NetworkConfig network_config = 3;
     repeated Tensor weights = 4;
-    repeated int32 sample_indx = 5;
+
+    // Индексы примеров из обучающей выборки MNIST (train, 60 000 примеров)
+    // Нумерация начинается с 0, порядок примеров одинаков на всех воркерах
+    repeated int32 sample_indices = 5;
 }
 
+// Воркер возвращает средние градиенты и средний loss по своей части батча
+// Координатор объединяет ответы воркеров через взвешенное среднее по sample_count,
+// чтобы каждый обучающий пример влиял на обновление весов одинаково
 message ComputeGradientsResponse {
     repeated Tensor gradients = 1;
     float loss = 2;
@@ -71,10 +96,14 @@ message EvaluateResponse {
 message RecognizeRequest {
     NetworkConfig network_config = 1;
     repeated Tensor weights = 2;
+    // 784 пикселя картинки 28x28, упакованные построчно (сверху вниз, слева направо).
+    // Значения яркости нормализованы в диапазон [0.0, 1.0] (делением на 255)
     repeated float pixels = 3;
 }
 
 message RecognizeResponse {
+    // Вероятности классов (после softmax) в порядке цифр от 0 до 9:
+    // probabilities[i] — вероятность того, что на изображении цифра i
     repeated float probabilities = 1;
 }
 

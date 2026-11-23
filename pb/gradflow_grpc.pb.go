@@ -2,13 +2,12 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.2
-// source: proto/gradflow.proto
+// source: gradflow.proto
 
 package pb
 
 import (
 	context "context"
-
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -118,7 +117,7 @@ var Coordinator_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/gradflow.proto",
+	Metadata: "gradflow.proto",
 }
 
 const (
@@ -132,8 +131,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type WorkerClient interface {
+	// Вызывается координатором с тайм-аутом
+	// При ошибке или тайм-ауте воркера координатор пересылает те же sample_indices
+	// другому доступному воркеру; на каждую часть батча в рамках текущего step
+	// учитывается ровно один результат
 	ComputeGradients(ctx context.Context, in *ComputeGradientsRequest, opts ...grpc.CallOption) (*ComputeGradientsResponse, error)
+	// Оценка точности (accuracy) и loss модели выполняется на тестовой выборке MNIST
+	// (test split, 10 000 примеров)
 	Evaluate(ctx context.Context, in *EvaluateRequest, opts ...grpc.CallOption) (*EvaluateResponse, error)
+	// Распознавание одной рукописной цифры.
 	Recognize(ctx context.Context, in *RecognizeRequest, opts ...grpc.CallOption) (*RecognizeResponse, error)
 	Ping(ctx context.Context, in *PingRequest, opts ...grpc.CallOption) (*PingResponse, error)
 }
@@ -190,8 +196,15 @@ func (c *workerClient) Ping(ctx context.Context, in *PingRequest, opts ...grpc.C
 // All implementations must embed UnimplementedWorkerServer
 // for forward compatibility.
 type WorkerServer interface {
+	// Вызывается координатором с тайм-аутом
+	// При ошибке или тайм-ауте воркера координатор пересылает те же sample_indices
+	// другому доступному воркеру; на каждую часть батча в рамках текущего step
+	// учитывается ровно один результат
 	ComputeGradients(context.Context, *ComputeGradientsRequest) (*ComputeGradientsResponse, error)
+	// Оценка точности (accuracy) и loss модели выполняется на тестовой выборке MNIST
+	// (test split, 10 000 примеров)
 	Evaluate(context.Context, *EvaluateRequest) (*EvaluateResponse, error)
+	// Распознавание одной рукописной цифры.
 	Recognize(context.Context, *RecognizeRequest) (*RecognizeResponse, error)
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
 	mustEmbedUnimplementedWorkerServer()
@@ -334,5 +347,5 @@ var Worker_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/gradflow.proto",
+	Metadata: "gradflow.proto",
 }

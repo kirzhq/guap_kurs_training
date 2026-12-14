@@ -15,6 +15,12 @@ type Server struct {
 	delay time.Duration
 }
 
+func NewServer(delay time.Duration) *Server {
+	return &Server{
+		delay: time.Duration(delay),
+	}
+}
+
 var _ pb.WorkerServer = (*Server)(nil)
 
 func (s *Server) Ping(

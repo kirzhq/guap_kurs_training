@@ -14,6 +14,7 @@ import (
 	"github.com/kirzhq/guap_kurs_training/pb"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -60,7 +61,13 @@ func run() error {
 		zap.String("coordinator", *coordinatorAddr),
 		zap.Duration("delay", *delay),
 	)
-
+	id, err := register(ctx, *coordinatorAddr, *addr)
+	if err != nil {
+		log.Error("register failed", zap.Error(err))
+		grpcServer.GracefulStop()
+		return err
+	}
+	log.Info("registered", zap.String("node_id", id))
 	select {
 	case <-ctx.Done():
 		log.Info("shutdown signal received, stopping")
@@ -70,4 +77,20 @@ func run() error {
 		log.Error("grpc server stopped", zap.Error(err))
 		return err
 	}
+}
+
+func register(ctx context.Context, coordinatorAddr string, adresworker string) (string, error) {
+	conn, err := grpc.NewClient(coordinatorAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	coordclient := pb.NewCoordinatorClient(conn)
+	reg, err := coordclient.RegisterNode(ctx, &pb.RegisterNodeRequest{
+		Address: adresworker,
+	})
+	if err != nil {
+		return "", err
+	}
+	return reg.NodeId, nil
 }

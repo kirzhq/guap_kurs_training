@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/kirzhq/guap_kurs_training/internal/fakeworker"
 	"github.com/kirzhq/guap_kurs_training/internal/logger"
@@ -61,8 +62,13 @@ func run() error {
 		zap.String("coordinator", *coordinatorAddr),
 		zap.Duration("delay", *delay),
 	)
-	id, err := register(ctx, *coordinatorAddr, *addr)
+	id, err := register(ctx, *coordinatorAddr, *addr, log)
 	if err != nil {
+		if ctx.Err() != nil {
+			log.Info("shutdown signal received before registration, stopping")
+			grpcServer.GracefulStop()
+			return nil
+		}
 		log.Error("register failed", zap.Error(err))
 		grpcServer.GracefulStop()
 		return err
@@ -79,18 +85,32 @@ func run() error {
 	}
 }
 
-func register(ctx context.Context, coordinatorAddr string, adresworker string) (string, error) {
+func register(ctx context.Context, coordinatorAddr string, adresworker string, log *zap.Logger) (string, error) {
 	conn, err := grpc.NewClient(coordinatorAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return "", err
 	}
 	defer conn.Close()
 	coordclient := pb.NewCoordinatorClient(conn)
-	reg, err := coordclient.RegisterNode(ctx, &pb.RegisterNodeRequest{
-		Address: adresworker,
-	})
-	if err != nil {
-		return "", err
+
+	for {
+		cont, cancel := context.WithTimeout(ctx, 2*time.Second)
+		reg, err := coordclient.RegisterNode(cont, &pb.RegisterNodeRequest{
+			Address: adresworker,
+		})
+		cancel()
+		if err == nil {
+			return reg.NodeId, nil
+		}
+
+		log.Warn("register attempt failed",
+			zap.String("coordinator", coordinatorAddr),
+			zap.Error(err))
+
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(time.Second):
+		}
 	}
-	return reg.NodeId, nil
 }

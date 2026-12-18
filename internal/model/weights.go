@@ -92,3 +92,16 @@ func Initialize(config *pb.NetworkConfig, method InitMethod, seed int64) (Weight
 	return *w, nil
 
 }
+
+// Clone возвращает глубокую копию весов: правка копии не меняет оригинал.
+// Нужна, чтобы отдать веса наружу, пока обучение продолжает их менять.
+func (w *Weights) Clone() *Weights {
+	out := NewWeights()
+	if w == nil {
+		return out
+	}
+	for name, t := range w.Tensors {
+		out.Tensors[name] = t.Clone()
+	}
+	return out
+}

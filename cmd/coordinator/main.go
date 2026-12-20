@@ -5,15 +5,20 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
+	"github.com/kirzhq/guap_kurs_training/internal/experiment"
 	"github.com/kirzhq/guap_kurs_training/internal/health"
 	"github.com/kirzhq/guap_kurs_training/internal/logger"
 	"github.com/kirzhq/guap_kurs_training/internal/nodes"
+	"github.com/kirzhq/guap_kurs_training/internal/trainer"
 	"github.com/kirzhq/guap_kurs_training/internal/transport/grpcapi"
+	"github.com/kirzhq/guap_kurs_training/internal/transport/httpapi"
 	"github.com/kirzhq/guap_kurs_training/internal/transport/workerclient"
 	"github.com/kirzhq/guap_kurs_training/pb"
 	"go.uber.org/zap"
@@ -126,6 +131,61 @@ func run() error {
 		zap.Duration("interval", interval),
 		zap.Duration("max_silence", maxSilence))
 
+	trainSize, err := intFromEnv("TRAIN_SIZE", trainer.MNISTTrainSize)
+	if err != nil {
+		log.Error("read training config", zap.Error(err))
+		return err
+	}
+	tr, err := trainer.NewTrainer(reg, pool, trainer.DefaultSettings(), log)
+	if err != nil {
+		log.Error("create trainer", zap.Error(err))
+		return err
+	}
+	hub := httpapi.NewHub(log)
+	mgr, err := experiment.NewManager(tr, pool, reg, hub, experiment.Settings{
+		TrainSize:        trainSize,
+		RecognizeTimeout: 10 * time.Second,
+		StepPublishEvery: 200 * time.Millisecond,
+	}, log)
+	if err != nil {
+		log.Error("create experiment manager", zap.Error(err))
+		return err
+	}
+	// Объявлен после defer-а чекера,и раньше pool.Close:
+	// идущее обучение останавливается, пока пул ещё открыт.
+	defer mgr.Close()
+
+	api, err := httpapi.NewServer(mgr, reg, hub, log)
+	if err != nil {
+		log.Error("create http api", zap.Error(err))
+		return err
+	}
+	httpPort := os.Getenv("HTTP_PORT")
+	if httpPort == "" {
+		httpPort = "8080"
+	}
+	httpLis, err := net.Listen("tcp", ":"+httpPort)
+	if err != nil {
+		log.Error("listen http", zap.String("port", httpPort), zap.Error(err))
+		return err
+	}
+	httpServer := &http.Server{Handler: api.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	httpErr := make(chan error, 1)
+	go func() {
+		httpErr <- httpServer.Serve(httpLis)
+	}()
+	// сначала перестаём принимать запросы панели.
+	defer func() {
+		hub.CloseAll()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := httpServer.Shutdown(shutdownCtx); err != nil {
+			log.Warn("http server shutdown", zap.Error(err))
+		}
+	}()
+	go api.BroadcastNodes(ctx, 2*time.Second)
+	log.Info("http api started", zap.String("addr", httpLis.Addr().String()), zap.Int("train_size", trainSize))
+
 	select {
 	case <-ctx.Done():
 		log.Info("shutdown signal received, stopping")
@@ -134,7 +194,25 @@ func run() error {
 	case err := <-servErr:
 		log.Error("grpc server stop", zap.Error(err))
 		return err
+	case err := <-httpErr:
+		log.Error("http server stop", zap.Error(err))
+		grpcServer.Stop()
+		return err
 	}
+}
+
+// intFromEnv читает целое число из переменной окружения name.
+// Пустая переменная — значение по умолчанию, не число или не больше нуля — ошибка.
+func intFromEnv(name string, def int) (int, error) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 {
+		return 0, fmt.Errorf("%s=%q must be a positive integer", name, raw)
+	}
+	return n, nil
 }
 
 // durationFromEnv читает длительность из переменной окружения name.

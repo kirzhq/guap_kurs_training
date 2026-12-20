@@ -3,6 +3,7 @@ module github.com/kirzhq/guap_kurs_training
 go 1.26.0
 
 require (
+	github.com/gorilla/websocket v1.5.3
 	go.uber.org/zap v1.28.0
 	google.golang.org/grpc v1.85.0
 	google.golang.org/protobuf v1.36.12

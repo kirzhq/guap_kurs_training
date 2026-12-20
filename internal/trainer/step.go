@@ -88,6 +88,7 @@ type StepInput struct {
 	Step         int32
 	Config       *pb.NetworkConfig
 	Indices      []int32
+	Workers      int // сколько узлов использовать; 0 — все свободные
 }
 
 // StepResult — итог шага.
@@ -133,7 +134,7 @@ func (r *StepRunner) Step(ctx context.Context, in StepInput, weights *model.Weig
 			return StepResult{}, err
 		}
 
-		chunks, err := SplitBatch(pending, r.reg.Available())
+		chunks, err := SplitBatch(pending, limitWorkers(r.reg.Available(), in.Workers))
 		if err != nil {
 			return StepResult{}, fmt.Errorf("round %d: %w", round, err)
 		}
@@ -171,6 +172,15 @@ func (r *StepRunner) Step(ctx context.Context, in StepInput, weights *model.Weig
 		Reassigned:  reassigned,
 		Duration:    time.Since(started),
 	}, nil
+}
+
+// limitWorkers оставляет не больше n первых узлов (они уже отсортированы по порядку регистрации).
+// n <= 0 — без ограничения.
+func limitWorkers(available []nodes.Node, n int) []nodes.Node {
+	if n > 0 && len(available) > n {
+		return available[:n]
+	}
+	return available
 }
 
 // dispatch параллельно отправляет каждую часть своему узлу и ждёт всех.

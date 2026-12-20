@@ -516,3 +516,25 @@ func TestStepCanceledAfterAllAnswers(t *testing.T) {
 	}
 	assertAllEqual(t, w, 0)
 }
+
+func TestStepUsesOnlyRequestedWorkers(t *testing.T) {
+	r, _, workers := newTestRunner(t, time.Second, 3, addrA, addrB, "c:1")
+	for _, addr := range []string{addrA, addrB, "c:1"} {
+		workers.set(addr, constGrads(1))
+	}
+	in := testInput(1, 2, 3, 4, 5, 6)
+	in.Workers = 2
+
+	res, err := r.Step(context.Background(), in, testWeights())
+	if err != nil {
+		t.Fatalf("Step: %v", err)
+	}
+	if res.Workers != 2 {
+		t.Fatalf("workers used = %d, want 2", res.Workers)
+	}
+	for _, c := range workers.allCalls() {
+		if c.addr == "c:1" {
+			t.Fatal("third node was used although Workers = 2")
+		}
+	}
+}

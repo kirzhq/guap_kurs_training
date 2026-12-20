@@ -395,3 +395,41 @@ func TestRunWithRealWorkers(t *testing.T) {
 		t.Fatalf("evals = %+v, want one with loss ln 10", rec.evals)
 	}
 }
+
+func TestRunPause(t *testing.T) {
+	tr, _, _ := newTestTrainer(t, addrA)
+	gate := NewGate()
+	steps := make(chan StepMetric, 10)
+	hooks := Hooks{
+		Pause: gate,
+		OnStep: func(m StepMetric) {
+			if m.Step == 1 {
+				gate.Pause() // пауза после второго шага
+			}
+			steps <- m
+		},
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := tr.Run(context.Background(), testConfig(), hooks)
+		done <- err
+	}()
+
+	// Два шага прошли, дальше стоим.
+	for range 2 {
+		<-steps
+	}
+	select {
+	case m := <-steps:
+		t.Fatalf("step %d ran during pause", m.Step)
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	gate.Resume()
+	if err := <-done; err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if got := len(steps) + 2; got != 6 {
+		t.Fatalf("steps = %d, want 6", got)
+	}
+}

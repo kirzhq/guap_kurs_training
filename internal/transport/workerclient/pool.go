@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirzhq/guap_kurs_training/pb"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
@@ -19,6 +20,20 @@ type Pool struct {
 	mu          sync.Mutex
 	conns       map[string]*grpc.ClientConn
 	pingTimeout time.Duration
+}
+
+// reconnectParams — как часто переподключаться к узлу после обрыва.
+// По умолчанию gRPC увеличивает паузу между попытками до 2 минут: узел, который
+// перезапустили после долгого простоя, вернулся бы в работу только через минуту-две.
+// Здесь пауза не больше 3 секунд, поэтому узел возвращается к следующему пингу health-чекера.
+var reconnectParams = grpc.ConnectParams{
+	Backoff: backoff.Config{
+		BaseDelay:  500 * time.Millisecond,
+		Multiplier: 1.6,
+		Jitter:     0.2,
+		MaxDelay:   3 * time.Second,
+	},
+	MinConnectTimeout: 2 * time.Second,
 }
 
 // ErrInvalidTimeout возвращается из NewPool, если таймаут пинга не больше нуля
@@ -47,7 +62,10 @@ func (p *Pool) conn(addr string) (*grpc.ClientConn, error) {
 	if ok {
 		return cont, nil
 	}
-	connect, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	connect, err := grpc.NewClient(addr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithConnectParams(reconnectParams),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", addr, err)
 	}

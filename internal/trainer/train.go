@@ -18,6 +18,7 @@ import (
 const MNISTTrainSize = 60000
 
 // Workers — всё, что тренер просит у узлов: градиенты и оценку на тестовой выборке.
+// В координаторе это *workerclient.Pool.
 type Workers interface {
 	GradientComputer
 	Evaluate(ctx context.Context, addr string, req *pb.EvaluateRequest) (*pb.EvaluateResponse, error)
@@ -29,15 +30,17 @@ type Config struct {
 	Network      *pb.NetworkConfig
 	Optimizer    OptimizerConfig
 	Init         model.InitMethod
-	Seed         int64 //  один seed — один и тот же прогон
-	TrainSize    int   // сколько примеров в обучающей выборке
+	Seed         int64 // от него зависят начальные веса и порядок примеров: один seed — один и тот же прогон
+	TrainSize    int   // сколько примеров в обучающей выборке (у MNIST 60000)
 	BatchSize    int
 	Epochs       int
+	Workers      int // сколько узлов использовать в шаге; 0 — все свободные
 }
 
 // ErrInvalidConfig возвращается, если параметры эксперимента неверны.
 var ErrInvalidConfig = errors.New("invalid experiment config")
 
+// Validate проверяет параметры эксперимента.
 func (c Config) Validate() error {
 	if err := model.ValidateConfig(c.Network); err != nil {
 		return fmt.Errorf("network: %w: %w", err, ErrInvalidConfig)
@@ -58,11 +61,13 @@ func (c Config) Validate() error {
 		return fmt.Errorf("batch size %d is larger than train size %d: %w", c.BatchSize, c.TrainSize, ErrInvalidConfig)
 	case c.Epochs <= 0:
 		return fmt.Errorf("epochs must be positive, got %d: %w", c.Epochs, ErrInvalidConfig)
+	case c.Workers < 0:
+		return fmt.Errorf("workers must not be negative, got %d: %w", c.Workers, ErrInvalidConfig)
 	}
 	return nil
 }
 
-// StepsPerEpoch — сколько шагов в одной эпохе
+// StepsPerEpoch — сколько шагов в одной эпохе (последний батч может быть меньше).
 func (c Config) StepsPerEpoch() int {
 	return (c.TrainSize + c.BatchSize - 1) / c.BatchSize
 }
@@ -70,7 +75,7 @@ func (c Config) StepsPerEpoch() int {
 // StepMetric — метрика одного шага, уходит в панель управления.
 type StepMetric struct {
 	Epoch      int           `json:"epoch"`
-	Step       int           `json:"step"`
+	Step       int           `json:"step"` // сквозной номер шага с начала обучения
 	Loss       float32       `json:"loss"`
 	Samples    int           `json:"samples"`
 	Workers    int           `json:"workers"`
@@ -87,11 +92,12 @@ type EvalMetric struct {
 }
 
 // Hooks — куда тренер сообщает о ходе обучения. Любое поле может быть nil.
-// Вызываются из горутины обучения
+// Вызываются из горутины обучения, поэтому должны быстро возвращаться.
 type Hooks struct {
 	OnStep    func(StepMetric)
 	OnEval    func(EvalMetric)
 	OnWeights func(*model.Weights) // копия весов после каждой эпохи; её можно хранить и читать
+	Pause     *Gate                // если не nil, перед каждым шагом Run ждёт, пока пауза не снята
 }
 
 // Settings — как тренер работает с узлами.
@@ -140,6 +146,7 @@ func NewTrainer(reg *nodes.Registry, workers Workers, settings Settings, log *za
 }
 
 // Run обучает сеть по cfg и возвращает итоговые веса.
+//
 // Если узлов нет или шаг не удался из-за узлов, Run ждёт RetryDelay и повторяет тот же батч:
 // обучение встаёт на паузу, пока не появится живой узел, и продолжается с того же места.
 // Если ctx отменён, Run возвращает веса на момент остановки и ctx.Err().
@@ -175,11 +182,17 @@ func (t *Trainer) Run(ctx context.Context, cfg Config, hooks Hooks) (*model.Weig
 		order := shuffledIndices(rng, cfg.TrainSize)
 		for start := 0; start < len(order); start += cfg.BatchSize {
 			end := min(start+cfg.BatchSize, len(order))
+			if hooks.Pause != nil {
+				if err := hooks.Pause.Wait(ctx); err != nil {
+					return weights, err
+				}
+			}
 			in := StepInput{
 				ExperimentID: cfg.ExperimentID,
 				Step:         int32(step),
 				Config:       cfg.Network,
 				Indices:      order[start:end],
+				Workers:      cfg.Workers,
 			}
 			res, err := t.stepWithRetry(ctx, runner, in, weights, log)
 			if err != nil {
@@ -241,6 +254,7 @@ func (t *Trainer) stepWithRetry(ctx context.Context, runner *StepRunner, in Step
 		if !errors.Is(err, ErrNoAvailableWorkers) && !errors.Is(err, ErrStepFailed) {
 			return StepResult{}, fmt.Errorf("step %d: %w", in.Step, err)
 		}
+		// Пишем один раз на всю паузу, а не на каждую попытку.
 		if !waiting {
 			log.Warn("training paused: no workers to compute step, waiting",
 				zap.Int32("step", in.Step), zap.Error(err))

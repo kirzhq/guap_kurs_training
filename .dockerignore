@@ -1,0 +1,5 @@
+.git
+data
+worker/target
+frontend/node_modules
+frontend/dist

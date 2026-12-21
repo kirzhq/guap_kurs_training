@@ -1,0 +1,41 @@
+services:
+  coordinator:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      COORDINATOR_PORT: "50050"
+      HTTP_PORT: "8080"
+
+  worker-1:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    depends_on:
+      - coordinator
+    environment:
+      COORDINATOR_ADDRESS: coordinator:50050
+      WORKER_ADDRESS: worker-1:50051
+      MNIST_DIR: /mnist
+    volumes:
+      - ./data/mnist:/mnist:ro
+
+  worker-2:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    depends_on:
+      - coordinator
+    environment:
+      COORDINATOR_ADDRESS: coordinator:50050
+      WORKER_ADDRESS: worker-2:50051
+      MNIST_DIR: /mnist
+    volumes:
+      - ./data/mnist:/mnist:ro
+
+  frontend:
+    build: frontend
+    depends_on:
+      - coordinator
+    ports:
+      - "127.0.0.1:5173:80"
